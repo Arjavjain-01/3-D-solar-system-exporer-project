@@ -31,3 +31,8 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+.env  
+*.sqlite3*  
+log/*.log  
+server.log  
+*.sqlite3 

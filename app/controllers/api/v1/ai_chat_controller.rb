@@ -5,7 +5,7 @@ require 'uri'
 module Api
   module V1
     class AiChatController < BaseController
-      GEMINI_API_KEY = ENV.fetch("GEMINI_API_KEY") { "AIzaSyBJpD6fNlWnx9elG_XIEwcs1tVpp1MC1-Q" }
+      GEMINI_API_KEY = ENV.fetch("GEMINI_API_KEY") { "" }
       GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
 
       # POST /api/v1/ai/chat
