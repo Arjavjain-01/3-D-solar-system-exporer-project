@@ -5,6 +5,15 @@ require 'uri'
 module Api
   module V1
     class AiChatController < BaseController
+      # Load .env file if it exists (never committed to git)
+      ENV_FILE = Rails.root.join('.env')
+      if File.exist?(ENV_FILE)
+        File.readlines(ENV_FILE).each do |line|
+          key, value = line.strip.split('=', 2)
+          ENV[key] ||= value if key && value && !key.start_with?('#')
+        end
+      end
+      
       GEMINI_API_KEY = ENV.fetch("GEMINI_API_KEY") { "" }
       GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
 
