@@ -1,0 +1,18 @@
+   -                                                                                                                         Name                Id                                   Version  Source
+-------------------------------------------------------------------------
+Ruby 2.6            RubyInstallerTeam.Ruby.2.6           2.6.10-1 winget
+Ruby 2.7            RubyInstallerTeam.Ruby.2.7           2.7.6-1  winget
+Ruby 3.0            RubyInstallerTeam.Ruby.3.0           3.0.7-1  winget
+Ruby 3.1            RubyInstallerTeam.Ruby.3.1           3.1.7-1  winget
+Ruby 3.2            RubyInstallerTeam.Ruby.3.2           3.2.11-1 winget
+Ruby 3.3            RubyInstallerTeam.Ruby.3.3           3.3.11-1 winget
+Ruby 3.4            RubyInstallerTeam.Ruby.3.4           3.4.9-1  winget
+Ruby 4.0            RubyInstallerTeam.Ruby.4.0           4.0.2-1  winget
+Ruby 2.6 with MSYS2 RubyInstallerTeam.RubyWithDevKit.2.6 2.6.10-1 winget
+Ruby 2.7 with MSYS2 RubyInstallerTeam.RubyWithDevKit.2.7 2.7.6-1  winget
+Ruby 3.0 with MSYS2 RubyInstallerTeam.RubyWithDevKit.3.0 3.0.7-1  winget
+Ruby 3.1 with MSYS2 RubyInstallerTeam.RubyWithDevKit.3.1 3.1.7-1  winget
+Ruby 3.2 with MSYS2 RubyInstallerTeam.RubyWithDevKit.3.2 3.2.11-1 winget
+Ruby 3.3 with MSYS2 RubyInstallerTeam.RubyWithDevKit.3.3 3.3.11-1 winget
+Ruby 3.4 with MSYS2 RubyInstallerTeam.RubyWithDevKit.3.4 3.4.9-1  winget
+Ruby 4.0 with MSYS2 RubyInstallerTeam.RubyWithDevKit.4.0 4.0.2-1  winget

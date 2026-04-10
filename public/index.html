@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Solar System Explorer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; background: #000; color: #fff; }
+        
+        #loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 50%, #0a0a2e 100%);
+            display: flex; align-items: center; justify-content: center; z-index: 10000;
+        }
+        .loading-content { text-align: center; }
+        .loading-content h1 {
+            font-size: 3rem; margin-bottom: 2rem;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #ffeaa7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .progress-bar { width: 300px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin: 0 auto; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4ecdc4, #45b7d1); transition: width 0.3s ease; }
+        #loading-text { margin-top: 1rem; font-size: 1.1rem; opacity: 0.8; }
+        
+        #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        
+        /* Chat Button - Fixed Position */
+        #chat-toggle {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid #fff;
+            color: #fff;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(102,126,234,0.6);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        #chat-toggle:hover { transform: scale(1.1); }
+        
+        /* Chat Panel */
+        #chat-panel {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: 400px;
+            max-height: 550px;
+            background: rgba(15,15,45,0.98);
+            border-radius: 20px;
+            border: 2px solid rgba(102,126,234,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 9998;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .chat-header {
+            padding: 18px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-header h3 { margin: 0; font-size: 1.2rem; }
+        #chat-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #chat-close:hover { background: rgba(255,255,255,0.3); }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 350px;
+            background: rgba(0,0,0,0.3);
+        }
+        .chat-msg {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        .chat-msg.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+        .chat-msg.ai {
+            background: rgba(255,255,255,0.1);
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+        }
+        .suggestions {
+            padding: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: rgba(0,0,0,0.2);
+        }
+        .suggestion-chip {
+            padding: 8px 14px;
+            background: rgba(102,126,234,0.2);
+            border: 1px solid rgba(102,126,234,0.5);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #fff;
+        }
+        .suggestion-chip:hover {
+            background: rgba(102,126,234,0.5);
+            transform: scale(1.05);
+        }
+        .chat-input-box {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+        }
+        #chat-input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 1rem;
+        }
+        #chat-input:focus { outline: none; border-color: #667eea; }
+        #chat-input::placeholder { color: rgba(255,255,255,0.5); }
+        #chat-send {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        #chat-send:hover { opacity: 0.9; }
+        
+        .hidden { display: none !important; }
+        
+        /* Info Panel */
+        #info-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 420px;
+            max-width: 90%;
+            height: 100%;
+            background: rgba(10,10,46,0.98);
+            padding: 30px;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.4s ease;
+            z-index: 9997;
+            border-left: 2px solid rgba(78,205,196,0.3);
+        }
+        #info-panel.visible { transform: translateX(0); }
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            font-size: 2rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        #planet-name { font-size: 2rem; margin-bottom: 20px; color: #4ecdc4; }
+        #planet-stats { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .stat-label { font-weight: bold; color: #4ecdc4; }
+        
+        /* Search */
+        #search-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9996;
+        }
+        #search-input {
+            width: 320px;
+            padding: 14px 22px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 30px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            font-size: 1rem;
+        }
+        #search-input:focus { outline: none; border-color: #4ecdc4; }
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            margin-top: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .search-result-item { padding: 12px 22px; cursor: pointer; }
+        .search-result-item:hover { background: rgba(78,205,196,0.2); }
+        
+        /* Time Control */
+        #time-control {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 15px 25px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 9996;
+        }
+        #time-control label { display: block; margin-bottom: 10px; }
+        #time-speed { width: 200px; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-content">
+            <h1>🌌 3D Solar System Explorer</h1>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <p id="loading-text">Initializing...</p>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="search-container">
+        <input type="text" id="search-input" placeholder="🔍 Search planets... (1-8 to jump)" autocomplete="off">
+        <div id="search-results" class="search-results hidden"></div>
+    </div>
+
+    <div id="time-control">
+        <label>⏱️ Time Speed: <span id="speed-value">1x</span></label>
+        <input type="range" id="time-speed" min="0.1" max="100" step="0.1" value="1">
+    </div>
+
+    <div id="info-panel">
+        <button id="close-panel" class="close-btn">&times;</button>
+        <h2 id="planet-name"></h2>
+        <div id="planet-stats">
+            <div class="stat-row"><span class="stat-label">Mass:</span><span id="stat-mass"></span></div>
+            <div class="stat-row"><span class="stat-label">Radius:</span><span id="stat-radius"></span></div>
+            <div class="stat-row"><span class="stat-label">Orbital Period:</span><span id="stat-orbital-period"></span></div>
+            <div class="stat-row"><span class="stat-label">Distance from Sun:</span><span id="stat-distance"></span></div>
+            <div class="stat-row"><span class="stat-label">Axial Tilt:</span><span id="stat-tilt"></span></div>
+        </div>
+    </div>
+
+    <!-- Chat Button -->
+    <button id="chat-toggle">🤖</button>
+    
+    <!-- Chat Panel -->
+    <div id="chat-panel" class="hidden">
+        <div class="chat-header">
+            <h3>🤖 Gemini AI Chat</h3>
+            <button id="chat-close">&times;</button>
+        </div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div id="suggestions" class="suggestions"></div>
+        <div class="chat-input-box">
+            <input type="text" id="chat-input" placeholder="Ask about planets...">
+            <button id="chat-send">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Realistic Planet Textures
+        function createPlanetTexture(type) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            if (type === 'Sun') {
+                const grad = ctx.createRadialGradient(256, 128, 0, 256, 128, 256);
+                grad.addColorStop(0, '#ffff88'); grad.addColorStop(0.3, '#ffcc00'); grad.addColorStop(0.7, '#ff8800'); grad.addColorStop(1, '#cc4400');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 5000; i++) {
+                    ctx.beginPath(); ctx.arc(Math.random()*512, Math.random()*256, Math.random()*10+2, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(255,${150+Math.random()*105},${Math.random()*100},${Math.random()*0.5})`; ctx.fill();
+                }
+            } else if (type === 'Mercury') {
+                ctx.fillStyle = '#8c7e6d'; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 200; i++) {
+                    const x = Math.random()*512, y = Math.random()*256, r = Math.random()*18+3;
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(${110+Math.random()*40},${100+Math.random()*40},${80+Math.random()*30},0.5)`; ctx.fill();
+                    ctx.beginPath(); ctx.arc(x, y, r*0.6, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(${80+Math.random()*30},${70+Math.random()*30},${60+Math.random()*20},0.4)`; ctx.fill();
+                }
+            } else if (type === 'Venus') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#e8d4a0'); grad.addColorStop(0.5, '#d8c090'); grad.addColorStop(1, '#c8b080');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 50; i++) {
+                    ctx.fillStyle = `rgba(230,210,170,${Math.random()*0.3+0.2})`;
+                    ctx.fillRect(0, Math.random()*256, 512, Math.random()*15+5);
+                }
+                for (let i = 0; i < 2000; i++) {
+                    ctx.beginPath(); ctx.arc(Math.random()*512, Math.random()*256, Math.random()*5+1, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(230,210,170,${Math.random()*0.2})`; ctx.fill();
+                }
+            } else if (type === 'Earth') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#1a4d8c'); grad.addColorStop(0.5, '#2266aa'); grad.addColorStop(1, '#1a4d8c');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                // Continents
+                [[130,90,80,60,'#3d8c40'],[110,60,60,40,'#4a9c4d'],[250,80,40,50,'#5a9c3d'],[260,120,50,60,'#6a8c3d'],[330,80,100,50,'#4d8c40'],[380,140,40,25,'#8c7c3d']].forEach(c => {
+                    ctx.fillStyle = c[4]; ctx.beginPath(); ctx.ellipse(c[0],c[1],c[2],c[3],0,0,Math.PI*2); ctx.fill();
+                    for (let i = 0; i < 30; i++) {
+                        ctx.fillStyle = `rgba(${60+Math.random()*80},${100+Math.random()*80},${40+Math.random()*60},0.5)`;
+                        ctx.beginPath(); ctx.arc(c[0]+(Math.random()-0.5)*c[2], c[1]+(Math.random()-0.5)*c[3], Math.random()*12+4, 0, Math.PI*2); ctx.fill();
+                    }
+                });
+                ctx.fillStyle = 'rgba(240,248,255,0.8)'; ctx.fillRect(0,0,512,18); ctx.fillRect(0,238,512,18);
+                for (let i = 0; i < 100; i++) {
+                    ctx.fillStyle = `rgba(255,255,255,${Math.random()*0.25+0.1})`;
+                    ctx.beginPath(); ctx.ellipse(Math.random()*512, Math.random()*256, Math.random()*35+10, Math.random()*12+5, 0, 0, Math.PI*2); ctx.fill();
+                }
+            } else if (type === 'Mars') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#c1440e'); grad.addColorStop(0.5, '#a83810'); grad.addColorStop(1, '#c1440e');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 2000; i++) {
+                    ctx.beginPath(); ctx.arc(Math.random()*512, Math.random()*256, Math.random()*10+2, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(${140+Math.random()*60},${40+Math.random()*40},${10+Math.random()*30},0.3)`; ctx.fill();
+                }
+                ctx.fillStyle = 'rgba(240,230,220,0.7)'; ctx.beginPath(); ctx.ellipse(256,12,80,15,0,0,Math.PI*2); ctx.fill();
+                for (let i = 0; i < 30; i++) {
+                    ctx.fillStyle = `rgba(80,30,10,${Math.random()*0.3+0.1})`;
+                    ctx.beginPath(); ctx.ellipse(Math.random()*512, Math.random()*256, Math.random()*40+20, Math.random()*25+10, 0, 0, Math.PI*2); ctx.fill();
+                }
+            } else if (type === 'Jupiter') {
+                ctx.fillStyle = '#d8ca9d'; ctx.fillRect(0, 0, 512, 256);
+                [{y:20,h:18,c:'#c8b888'},{y:48,h:22,c:'#e8d8b8'},{y:80,h:28,c:'#c8a878'},{y:118,h:18,c:'#d8c8a8'},{y:145,h:32,c:'#b89868'},{y:188,h:22,c:'#d8c8a8'},{y:218,h:18,c:'#c8b888'}].forEach(b => {
+                    ctx.fillStyle = b.c; ctx.fillRect(0,b.y,512,b.h);
+                    for (let i = 0; i < 150; i++) {
+                        ctx.fillStyle = `rgba(${180+Math.random()*60},${150+Math.random()*60},${100+Math.random()*50},0.2)`;
+                        ctx.fillRect(Math.random()*512, b.y+Math.random()*b.h, Math.random()*15+3, 3);
+                    }
+                });
+                const grs = ctx.createRadialGradient(310,150,0,310,150,35);
+                grs.addColorStop(0,'#c84020'); grs.addColorStop(0.6,'#b83818'); grs.addColorStop(1,'rgba(180,120,80,0)');
+                ctx.fillStyle = grs; ctx.beginPath(); ctx.ellipse(310,150,40,25,0.2,0,Math.PI*2); ctx.fill();
+            } else if (type === 'Saturn') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#ead6b8'); grad.addColorStop(0.5, '#d8c8a8'); grad.addColorStop(1, '#ead6b8');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 25; i++) {
+                    ctx.fillStyle = `rgba(200,180,150,${Math.random()*0.3})`;
+                    ctx.fillRect(0, Math.random()*256, 512, Math.random()*15+8);
+                }
+                for (let i = 0; i < 1500; i++) {
+                    ctx.fillStyle = `rgba(210+Math.random()*45,${190+Math.random()*40},${150+Math.random()*40},0.15)`;
+                    ctx.fillRect(Math.random()*512, Math.random()*256, Math.random()*10+2, 3);
+                }
+            } else if (type === 'Uranus') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#7de8e8'); grad.addColorStop(0.5, '#6dd8d8'); grad.addColorStop(1, '#7de8e8');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 1000; i++) {
+                    ctx.fillStyle = `rgba(150,240,240,${Math.random()*0.15})`;
+                    ctx.beginPath(); ctx.arc(Math.random()*512, Math.random()*256, Math.random()*6+2, 0, Math.PI*2); ctx.fill();
+                }
+            } else if (type === 'Neptune') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#3355cc'); grad.addColorStop(0.5, '#4466dd'); grad.addColorStop(1, '#3355cc');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 15; i++) {
+                    ctx.fillStyle = `rgba(100,150,255,${Math.random()*0.3+0.1})`;
+                    ctx.fillRect(0, Math.random()*256, 512, Math.random()*12+5);
+                }
+                ctx.fillStyle = 'rgba(30,50,120,0.5)'; ctx.beginPath(); ctx.ellipse(200,115,30,18,0.3,0,Math.PI*2); ctx.fill();
+                for (let i = 0; i < 30; i++) {
+                    ctx.fillStyle = `rgba(180,200,255,${Math.random()*0.4+0.2})`;
+                    ctx.beginPath(); ctx.ellipse(Math.random()*512, Math.random()*256, Math.random()*18+5, Math.random()*8+3, 0, 0, Math.PI*2); ctx.fill();
+                }
+            }
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Main App
+        class SolarSystemApp {
+            constructor() {
+                this.planets = []; this.moons = []; this.timeSpeed = 1; this.isPaused = false;
+                this.selectedPlanet = null; this.clock = new THREE.Clock();
+                this.raycaster = new THREE.Raycaster(); this.mouse = new THREE.Vector2();
+                this.targetCamPos = null; this.isAnimating = false;
+                this.init();
+            }
+
+            async init() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 5000);
+                this.camera.position.set(100, 80, 200);
+                
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(window.devicePixelRatio);
+                document.getElementById('canvas-container').appendChild(this.renderer.domElement);
+                
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true; this.controls.dampingFactor = 0.05;
+                this.controls.minDistance = 15; this.controls.maxDistance = 1000;
+
+                this.updateLoading('Creating Sun...', 10);
+                this.createSun();
+                
+                this.updateLoading('Creating stars...', 20);
+                this.createStars();
+                
+                this.updateLoading('Creating planets...', 40);
+                this.createPlanets();
+                
+                this.updateLoading('Creating Saturn rings...', 60);
+                this.createSaturnRings();
+                
+                this.updateLoading('Creating moons...', 70);
+                this.createMoons();
+                
+                this.updateLoading('Setting up...', 85);
+                this.setupLighting();
+                this.setupEvents();
+                this.setupChatbot();
+                
+                this.updateLoading('Ready!', 100);
+                setTimeout(() => {
+                    document.getElementById('loading-screen').style.opacity = '0';
+                    setTimeout(() => document.getElementById('loading-screen').style.display = 'none', 500);
+                }, 500);
+                
+                this.animate();
+            }
+
+            updateLoading(text, pct) {
+                document.getElementById('loading-text').textContent = text;
+                document.getElementById('progress-fill').style.width = pct + '%';
+            }
+
+            createSun() {
+                const tex = createPlanetTexture('Sun');
+                this.sun = new THREE.Mesh(new THREE.SphereGeometry(12, 128, 128), new THREE.MeshBasicMaterial({ map: tex }));
+                this.scene.add(this.sun);
+                
+                [14, 17, 21, 26].forEach((r, i) => {
+                    const glow = new THREE.Mesh(
+                        new THREE.SphereGeometry(r, 64, 64),
+                        new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.3 - i*0.07, side: THREE.BackSide })
+                    );
+                    this.scene.add(glow);
+                });
+            }
+
+            createStars() {
+                const geo = new THREE.BufferGeometry();
+                const pos = new Float32Array(15000 * 3);
+                for (let i = 0; i < 15000; i++) {
+                    const r = 1000 + Math.random() * 1000;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    pos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+                    pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+                    pos[i*3+2] = r * Math.cos(phi);
+                }
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                this.starfield = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2, color: 0xffffff, transparent: true, opacity: 0.9 }));
+                this.scene.add(this.starfield);
+            }
+
+            createPlanets() {
+                const data = [
+                    { name: 'Mercury', dist: 35, rad: 1.2, speed: 0.004, tilt: 0.0006, mass: '3.30×10²³ kg', radius: '2,439.7 km', period: '87.97 days', distance: '57.9M km', tiltDeg: '0.034°' },
+                    { name: 'Venus', dist: 55, rad: 2.0, speed: 0.0015, tilt: 3.096, mass: '4.87×10²⁴ kg', radius: '6,051.8 km', period: '224.7 days', distance: '108.2M km', tiltDeg: '177.4°' },
+                    { name: 'Earth', dist: 75, rad: 2.1, speed: 0.001, tilt: 0.409, mass: '5.97×10²⁴ kg', radius: '6,371.0 km', period: '365.25 days', distance: '149.6M km', tiltDeg: '23.44°' },
+                    { name: 'Mars', dist: 95, rad: 1.5, speed: 0.0005, tilt: 0.439, mass: '6.42×10²³ kg', radius: '3,389.5 km', period: '687.0 days', distance: '227.9M km', tiltDeg: '25.19°' },
+                    { name: 'Jupiter', dist: 150, rad: 6.0, speed: 0.00008, tilt: 0.055, mass: '1.90×10²⁷ kg', radius: '69,911 km', period: '11.86 yrs', distance: '778.5M km', tiltDeg: '3.13°' },
+                    { name: 'Saturn', dist: 220, rad: 5.0, speed: 0.00003, tilt: 0.466, mass: '5.68×10²⁶ kg', radius: '58,232 km', period: '29.46 yrs', distance: '1.43B km', tiltDeg: '26.73°' },
+                    { name: 'Uranus', dist: 300, rad: 3.5, speed: 0.00001, tilt: 1.706, mass: '8.68×10²⁵ kg', radius: '25,362 km', period: '84.01 yrs', distance: '2.87B km', tiltDeg: '97.77°' },
+                    { name: 'Neptune', dist: 380, rad: 3.4, speed: 0.000006, tilt: 0.494, mass: '1.02×10²⁶ kg', radius: '24,622 km', period: '164.8 yrs', distance: '4.50B km', tiltDeg: '28.32°' }
+                ];
+
+                data.forEach((d, i) => {
+                    const tex = createPlanetTexture(d.name);
+                    const mat = new THREE.MeshPhongMaterial({ map: tex, shininess: 25 });
+                    const mesh = new THREE.Mesh(new THREE.SphereGeometry(d.rad, 64, 64), mat);
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    mesh.userData = { ...d, index: i, angle };
+                    mesh.position.set(Math.cos(angle) * d.dist, 0, Math.sin(angle) * d.dist);
+                    mesh.rotation.z = d.tilt;
+                    
+                    const pts = [];
+                    for (let j = 0; j <= 256; j++) {
+                        const a = (j / 256) * Math.PI * 2;
+                        pts.push(new THREE.Vector3(Math.cos(a) * d.dist, 0, Math.sin(a) * d.dist));
+                    }
+                    this.scene.add(new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(pts),
+                        new THREE.LineBasicMaterial({ color: 0x666666, transparent: true, opacity: 0.4 })
+                    ));
+                    
+                    this.scene.add(mesh);
+                    this.planets.push(mesh);
+                });
+            }
+
+            createSaturnRings() {
+                const saturn = this.planets.find(p => p.userData.name === 'Saturn');
+                if (!saturn) return;
+                
+                [{i:7,o:10,c:0xc8b090,op:0.8},{i:10.5,o:13,c:0xd8c8a8,op:0.6},{i:13.5,o:16,c:0xb8a888,op:0.4}].forEach(r => {
+                    const ring = new THREE.Mesh(
+                        new THREE.RingGeometry(r.i, r.o, 128),
+                        new THREE.MeshBasicMaterial({ color: r.c, side: THREE.DoubleSide, transparent: true, opacity: r.op })
+                    );
+                    ring.rotation.x = Math.PI / 2;
+                    saturn.add(ring);
+                });
+            }
+
+            createMoons() {
+                const earth = this.planets.find(p => p.userData.name === 'Earth');
+                if (earth) {
+                    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.6, 32, 32), new THREE.MeshPhongMaterial({ color: 0xaaaaaa }));
+                    moon.userData = { parent: earth, dist: 6, angle: 0, speed: 0.015 };
+                    this.scene.add(moon); this.moons.push(moon);
+                }
+                
+                const jupiter = this.planets.find(p => p.userData.name === 'Jupiter');
+                if (jupiter) {
+                    [{r:0.5,d:10,s:0.02,c:0xddaa44},{r:0.45,d:13,s:0.015,c:0xccbbaa},{r:0.6,d:16,s:0.01,c:0x998877},{r:0.55,d:20,s:0.007,c:0x665544}].forEach(m => {
+                        const moon = new THREE.Mesh(new THREE.SphereGeometry(m.r, 32, 32), new THREE.MeshPhongMaterial({ color: m.c }));
+                        moon.userData = { parent: jupiter, dist: m.d, angle: Math.random()*Math.PI*2, speed: m.s };
+                        this.scene.add(moon); this.moons.push(moon);
+                    });
+                }
+            }
+
+            setupLighting() {
+                this.scene.add(new THREE.AmbientLight(0x404040, 0.5));
+                const sunLight = new THREE.PointLight(0xffffff, 2.5, 1000);
+                sunLight.position.set(0, 0, 0);
+                this.scene.add(sunLight);
+            }
+
+            setupEvents() {
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+                
+                this.renderer.domElement.addEventListener('click', e => {
+                    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const hits = this.raycaster.intersectObjects(this.planets);
+                    if (hits.length > 0) this.selectPlanet(hits[0].object);
+                });
+                
+                document.getElementById('close-panel').onclick = () => {
+                    document.getElementById('info-panel').classList.remove('visible');
+                };
+                
+                window.addEventListener('keydown', e => {
+                    // Don't capture keys when typing in input fields
+                    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+                    
+                    const k = e.key.toLowerCase();
+                    if (k >= '1' && k <= '8') this.selectPlanet(this.planets[parseInt(k)-1]);
+                    if (k === ' ') { this.isPaused = !this.isPaused; e.preventDefault(); }
+                    if (k === '+' || k === '=') { this.timeSpeed = Math.min(this.timeSpeed*1.5, 100); this.updateSpeed(); }
+                    if (k === '-') { this.timeSpeed = Math.max(this.timeSpeed/1.5, 0.1); this.updateSpeed(); }
+                    if (k === 'escape') {
+                        document.getElementById('info-panel').classList.remove('visible');
+                        document.getElementById('chat-panel').classList.add('hidden');
+                    }
+                });
+                
+                const searchInput = document.getElementById('search-input');
+                const searchResults = document.getElementById('search-results');
+                searchInput.addEventListener('input', e => {
+                    const q = e.target.value.toLowerCase();
+                    if (q.length < 1) { searchResults.classList.add('hidden'); return; }
+                    const matches = this.planets.filter(p => p.userData.name.toLowerCase().includes(q));
+                    searchResults.innerHTML = matches.map(p => `<div class="search-result-item" data-i="${p.userData.index}">${p.userData.name}</div>`).join('');
+                    searchResults.classList.remove('hidden');
+                    searchResults.querySelectorAll('.search-result-item').forEach(el => {
+                        el.onclick = () => { this.selectPlanet(this.planets[parseInt(el.dataset.i)]); searchResults.classList.add('hidden'); searchInput.value = ''; };
+                    });
+                });
+                
+                document.getElementById('time-speed').addEventListener('input', e => {
+                    this.timeSpeed = parseFloat(e.target.value);
+                    this.updateSpeed();
+                });
+            }
+
+            updateSpeed() { document.getElementById('speed-value').textContent = this.timeSpeed.toFixed(1) + 'x'; }
+
+            selectPlanet(planet) {
+                this.selectedPlanet = planet;
+                const d = planet.userData;
+                document.getElementById('planet-name').textContent = d.name;
+                document.getElementById('stat-mass').textContent = d.mass;
+                document.getElementById('stat-radius').textContent = d.radius;
+                document.getElementById('stat-orbital-period').textContent = d.period;
+                document.getElementById('stat-distance').textContent = d.distance;
+                document.getElementById('stat-tilt').textContent = d.tiltDeg;
+                document.getElementById('info-panel').classList.add('visible');
+                
+                this.isAnimating = true;
+                const offset = Math.max(d.rad * 6, 15);
+                this.targetCamPos = {
+                    pos: new THREE.Vector3(planet.position.x + offset, planet.position.y + offset*0.6, planet.position.z + offset),
+                    look: planet.position.clone()
+                };
+            }
+
+            setupChatbot() {
+                const toggle = document.getElementById('chat-toggle');
+                const panel = document.getElementById('chat-panel');
+                const close = document.getElementById('chat-close');
+                const send = document.getElementById('chat-send');
+                const input = document.getElementById('chat-input');
+                
+                // Make sure button works
+                toggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    panel.classList.toggle('hidden');
+                    if (!panel.classList.contains('hidden')) {
+                        this.showSuggestions();
+                    }
+                });
+                
+                close.addEventListener('click', () => panel.classList.add('hidden'));
+                send.addEventListener('click', () => this.sendChat());
+                input.addEventListener('keypress', e => { if (e.key === 'Enter') this.sendChat(); });
+            }
+
+            showSuggestions() {
+                const suggestions = [
+                    "Which planet has the most moons?",
+                    "How long to travel to Mars?",
+                    "What is the hottest planet?",
+                    "Why does Saturn have rings?",
+                    "Which planet spins on its side?",
+                    "How big is the Sun?",
+                    "Could humans live on Mars?",
+                    "Tell me about Jupiter"
+                ];
+                const container = document.getElementById('suggestions');
+                container.innerHTML = suggestions.map(s => `<span class="suggestion-chip">${s}</span>`).join('');
+                container.querySelectorAll('.suggestion-chip').forEach(chip => {
+                    chip.addEventListener('click', () => {
+                        document.getElementById('chat-input').value = chip.textContent;
+                        this.sendChat();
+                    });
+                });
+            }
+
+            async sendChat() {
+                const input = document.getElementById('chat-input');
+                const messages = document.getElementById('chat-messages');
+                const question = input.value.trim();
+                if (!question) return;
+
+                messages.innerHTML += `<div class="chat-msg user">${question}</div>`;
+                input.value = '';
+                const msgId = 'ai-' + Date.now();
+                messages.innerHTML += `<div class="chat-msg ai" id="${msgId}">🤖 Thinking...</div>`;
+                messages.scrollTop = messages.scrollHeight;
+
+                // Try Gemini first, fallback to local AI
+                const answer = await this.getAIAnswer(question);
+                const aiMsg = document.getElementById(msgId);
+                aiMsg.textContent = answer;
+                messages.scrollTop = messages.scrollHeight;
+            }
+
+            async getAIAnswer(question) {
+                // Try Grok 4.1 Fast with function calling via Puter.js
+                try {
+                    // Define tools for Grok to call
+                    const tools = [
+                        {
+                            type: "function",
+                            function: {
+                                name: "get_planet_data",
+                                description: "Get detailed data about a specific planet in the solar system",
+                                parameters: {
+                                    type: "object",
+                                    properties: {
+                                        planet: {
+                                            type: "string",
+                                            description: "The planet name (Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Sun, Pluto)"
+                                        }
+                                    },
+                                    required: ["planet"]
+                                }
+                            }
+                        }
+                    ];
+
+                    // First call - let Grok decide if it needs planet data
+                    const completion = await puter.ai.chat(
+                        `You are SolarBot, an expert astronomy assistant. Use the get_planet_data tool if you need specific planet information. Answer enthusiastically with emojis, give specific facts, keep under 150 words.\n\nQuestion: ${question}`,
+                        {
+                            model: 'x-ai/grok-4-1-fast',
+                            tools: tools,
+                            temperature: 0.8,
+                            max_tokens: 300
+                        }
+                    );
+
+                    let finalResponse = completion;
+
+                    // Check if Grok wants to call get_planet_data
+                    if (completion.message?.tool_calls && completion.message.tool_calls.length > 0) {
+                        const messages = [
+                            { role: "user", content: `You are SolarBot, an expert astronomy assistant. Answer enthusiastically with emojis, give specific facts, keep under 150 words.\n\nQuestion: ${question}` },
+                            completion.message
+                        ];
+
+                        // Execute each function call
+                        for (const toolCall of completion.message.tool_calls) {
+                            if (toolCall.function.name === 'get_planet_data') {
+                                const args = JSON.parse(toolCall.function.arguments);
+                                const planetData = this.getPlanetData(args.planet);
+                                
+                                messages.push({
+                                    role: "tool",
+                                    tool_call_id: toolCall.id,
+                                    content: JSON.stringify(planetData)
+                                });
+                            }
+                        }
+
+                        // Get Grok's final response with the planet data
+                        finalResponse = await puter.ai.chat(messages, {
+                            model: 'x-ai/grok-4-1-fast',
+                            temperature: 0.8,
+                            max_tokens: 300
+                        });
+                    }
+                    
+                    if (finalResponse?.message?.content) {
+                        return finalResponse.message.content;
+                    } else if (typeof finalResponse === 'string') {
+                        return finalResponse;
+                    }
+                } catch (e) {
+                    console.log('Grok via Puter unavailable:', e.message);
+                }
+                
+                // Fallback to intelligent local AI
+                return this.getLocalAIAnswer(question);
+            }
+
+            getPlanetData(planetName) {
+                const planet = this.planets.find(p => 
+                    p.userData.name.toLowerCase() === planetName.toLowerCase()
+                );
+                
+                if (planet) {
+                    const d = planet.userData;
+                    return {
+                        name: d.name,
+                        mass: d.mass,
+                        radius: d.radius,
+                        orbitalPeriod: d.period,
+                        distanceFromSun: d.distance,
+                        axialTilt: d.tiltDeg,
+                        sceneDistance: d.dist,
+                        sceneRadius: d.rad,
+                        orbitalSpeed: d.speed
+                    };
+                }
+                
+                // Static data for Sun/Pluto
+                if (planetName.toLowerCase() === 'sun') {
+                    return { name: 'Sun', diameter: '1.39 million km', mass: '1.989 × 10³⁰ kg', surfaceTemp: '5,500°C', coreTemp: '15 million°C', age: '4.6 billion years' };
+                }
+                if (planetName.toLowerCase() === 'pluto') {
+                    return { name: 'Pluto (Dwarf Planet)', diameter: '2,377 km', moons: 5, orbitalPeriod: '248 Earth years', discovered: 1930 };
+                }
+                
+                return { error: `Planet '${planetName}' not found in solar system data` };
+            }
+
+            getLocalAIAnswer(question) {
+                const q = question.toLowerCase();
+                
+                // Comprehensive knowledge base
+                const knowledge = {
+                    // Planet-specific answers
+                    mercury: {
+                        default: "☿️ **Mercury** - The smallest planet and closest to the Sun! It's only 4,879 km across (just slightly bigger than Earth's Moon). Despite being closest to the Sun, it's NOT the hottest planet - that's Venus! Mercury has no atmosphere to trap heat, so temperatures swing wildly from -180°C at night to 430°C during the day. It's covered in craters and has no moons or rings. A year on Mercury is just 88 Earth days! 🌞",
+                        size: "Mercury is the smallest planet at 4,879 km diameter - only 38% the size of Earth! It's actually only slightly larger than Earth's Moon (3,474 km). Despite its small size, Mercury is surprisingly dense with a massive iron core that takes up 85% of its radius! 🌍",
+                        temperature: "Mercury has the most extreme temperature swings in the solar system! During the day it reaches 430°C (hot enough to melt lead), but at night it plummets to -180°C. That's a 610°C difference! This happens because Mercury has virtually no atmosphere to regulate temperatures. 🌡️",
+                        moons: "Mercury has ZERO moons! It's one of only two planets without any moons (Venus is the other). Its small size and proximity to the Sun's gravity make it very difficult to capture or retain moons. 🌑",
+                        distance: "Mercury orbits at an average distance of 57.9 million km from the Sun - that's only 0.39 AU (Astronomical Units). It's the closest planet to the Sun and completes one orbit in just 88 Earth days! 🌞",
+                        day: "A day on Mercury (sunrise to sunrise) lasts 176 Earth days! That's longer than its year (88 days). Mercury rotates so slowly that one Mercurian day equals TWO Mercurian years! 🕐",
+                        color: "Mercury is grayish-brown in color, very similar to Earth's Moon. Its surface is covered in craters and is made of dark silicate rock. The gray color comes from its rocky surface with no atmosphere to scatter light. 🌑",
+                        atmosphere: "Mercury has virtually NO atmosphere - just an extremely thin 'exosphere' containing trace amounts of hydrogen, helium, and oxygen. It's about 100 trillion times thinner than Earth's atmosphere! Solar wind constantly strips away what little atmosphere exists. 💨"
+                    },
+                    venus: {
+                        default: "♀️ **Venus** - Earth's 'evil twin'! Similar in size to Earth but with conditions straight out of a nightmare. It's the HOTTEST planet at 462°C (hot enough to melt lead!) due to an extreme runaway greenhouse effect. Its thick CO₂ atmosphere is 90x thicker than Earth's. Venus rotates BACKWARDS and a day on Venus (243 Earth days) is LONGER than its year (225 days)! It has no moons. 🌋",
+                        hottest: "Venus is the hottest planet at 462°C (864°F) - even hotter than Mercury which is closer to the Sun! This is because Venus has an incredibly thick CO₂ atmosphere (90x Earth's pressure) creating an extreme runaway greenhouse effect. The surface is hot enough to melt lead! 🔥",
+                        rotation: "Venus rotates BACKWARDS compared to most planets (retrograde rotation)! Scientists think a massive collision early in its history flipped it. A Venusian day (243 Earth days) is actually LONGER than its year (225 Earth days). The Sun rises in the west and sets in the east on Venus! 🔄",
+                        size: "Venus is almost exactly Earth's size! Its diameter is 12,104 km compared to Earth's 12,742 km - about 95% of Earth's size. It has 81.5% of Earth's mass. That's why it's called Earth's 'twin' - though conditions are anything but twin-like! 🌍",
+                        moons: "Venus has ZERO moons, just like Mercury. It's one of only two planets in our solar system without any natural satellites. Its proximity to the Sun may make it difficult to retain moons. 🌑",
+                        atmosphere: "Venus has the thickest atmosphere of any terrestrial planet - 90 times denser than Earth's! It's 96.5% CO₂ with clouds of sulfuric acid. The atmospheric pressure at the surface equals being 900 meters underwater on Earth. The greenhouse effect traps heat making it the hottest planet! ☁️",
+                        color: "Venus appears yellowish-white from space due to its thick cloud cover of sulfuric acid. The surface beneath the clouds would appear reddish-brown due to volcanic rock. From the surface, the sky would look orange-brown due to light scattering through the dense atmosphere. 🟡",
+                        distance: "Venus orbits at 108.2 million km from the Sun (0.72 AU). It's the second planet from the Sun, between Mercury and Earth. At its closest approach to Earth, Venus is only 38 million km away - making it our closest planetary neighbor! 🌟"
+                    },
+                    earth: {
+                        default: "🌍 **Earth** - Our beautiful home! The only known planet with life, liquid water on its surface, and plate tectonics. It's 12,742 km in diameter with a protective magnetic field that shields us from solar radiation. 71% of the surface is covered in water. Earth has 1 large Moon that stabilizes our axial tilt and creates tides. It's the densest planet in the solar system at 5.51 g/cm³! 💙",
+                        life: "Earth is the ONLY known planet with life! It has the perfect conditions: liquid water, breathable atmosphere, protective magnetic field, and stable temperature. Over 8.7 million species have been identified, but scientists estimate there could be over 1 trillion! Earth's position in the 'Goldilocks Zone' makes life possible. 🌱",
+                        moon: "Earth's Moon is 3,474 km across (about 1/4 of Earth's size). It formed 4.5 billion years ago when a Mars-sized object called 'Theia' crashed into Earth! The Moon stabilizes Earth's axial tilt (creating stable seasons), causes ocean tides, and is slowly drifting away at 3.8 cm per year. 🌙",
+                        water: "Earth is 71% water! About 97% is salt water in oceans, and only 3% is fresh water (most locked in ice caps). Earth is the only planet in our solar system with liquid water on its surface - this is what makes life possible! The total water volume is about 1.386 billion km³. 💧",
+                        size: "Earth is the 5th largest planet at 12,742 km diameter. It's the largest of the four rocky (terrestrial) planets. Earth's mass is 5.97 × 10²⁴ kg. It's the densest planet in the solar system at 5.51 g/cm³ because of its iron-nickel core! 🌍",
+                        age: "Earth is approximately 4.54 BILLION years old! The solar system formed from a giant molecular cloud. The first life appeared about 3.8 billion years ago. Complex life emerged only about 600 million years ago. Humans have existed for only about 300,000 years - a tiny fraction of Earth's history! ⏰",
+                        atmosphere: "Earth's atmosphere is 78% nitrogen, 21% oxygen, and 1% other gases. It extends about 10,000 km from the surface but 75% of it is within the first 11 km. The ozone layer protects us from harmful UV radiation. The atmosphere creates the greenhouse effect that keeps Earth warm enough for life! 🌤️"
+                    },
+                    mars: {
+                        default: "🔴 **Mars** - The Red Planet! Gets its color from iron oxide (rust) on its surface. It has the tallest volcano in the solar system - Olympus Mons at 21.9 km (2.5x Everest!) and the deepest canyon - Valles Marineris at 4,000 km long. Mars has 2 small moons (Phobos and Deimos). Evidence shows it once had rivers and lakes! NASA's Perseverance rover is exploring it right now. A day on Mars is 24.6 hours - almost like Earth! 🏔️",
+                        red: "Mars is red because its surface is covered in iron oxide - basically RUST! The iron-rich rocks weathered and oxidized over billions of years, creating a fine reddish dust that covers most of the planet. The iron in the soil reacted with trace oxygen to form iron oxide (Fe₂O₃), the same compound that makes rust on Earth! 🔴",
+                        volcanoes: "Mars has Olympus Mons - the TALLEST volcano in the entire solar system at 21.9 km high (2.5x the height of Mount Everest)! It's 600 km wide - about the size of Arizona. Mars also has 4 other massive shield volcanoes in the Tharsis region. These volcanoes grew so large because Mars has no plate tectonics to move the crust! 🌋",
+                        moons: "Mars has 2 small moons: Phobos and Deimos! Phobos is 22.4 km across and orbits only 6,000 km above Mars (closest moon to its planet). Deimos is smaller at 12.4 km. Both are irregularly shaped and may be captured asteroids. Phobos is slowly spiraling inward and will crash into Mars in about 50 million years! 🌑",
+                        water: "Mars HAS water - but mostly as ice! It has polar ice caps made of water ice and frozen CO₂. Evidence shows Mars once had flowing rivers, lakes, and possibly an ocean! NASA's Perseverance rover found ancient river delta deposits. Underground ice deposits exist at mid-latitudes. Liquid water can't exist on the surface now due to low atmospheric pressure. 💧",
+                        colonization: "Mars is the #1 target for human colonization! SpaceX aims to send humans by the 2030s. Challenges include: thin CO₂ atmosphere (1% of Earth's), -63°C average temperature, no magnetic field (high radiation), and 6-month travel time. Solutions being developed: producing oxygen from CO₂, growing food in Martian soil, and building pressurized habitats! 🚀",
+                        size: "Mars is about HALF the size of Earth at 6,779 km diameter. It has 15% of Earth's volume and only 11% of Earth's mass. Gravity on Mars is 38% of Earth's - so a 100 kg person would weigh only 38 kg on Mars! A day on Mars is 24.6 hours, very similar to Earth. 📏",
+                        atmosphere: "Mars has a very thin atmosphere - only 1% as thick as Earth's! It's 95% CO₂, 2.7% nitrogen, and 1.6% argon. The atmospheric pressure is so low that liquid water can't exist on the surface - it would instantly boil or freeze. Mars has no ozone layer, so the surface gets bombarded with UV radiation. 💨"
+                    },
+                    jupiter: {
+                        default: "🟤 **Jupiter** - The KING of planets! It's the largest planet - you could fit 1,300 Earths inside it! Its mass is 2.5x greater than ALL other planets combined. The Great Red Spot is a storm larger than Earth that's been raging for 350+ years with winds of 432 km/h. Jupiter has 95 known moons including the 4 Galilean moons: Io (most volcanic body), Europa (subsurface ocean), Ganymede (largest moon), and Callisto. Jupiter protects Earth by deflecting asteroids! 🌟",
+                        largest: "Jupiter is the LARGEST planet by far! Its diameter is 139,820 km - you could fit 1,300 Earths inside it! Its mass is 1.898 × 10²⁷ kg - that's 318x Earth's mass and 2.5x the mass of ALL other planets combined! Despite its enormous size, Jupiter has the shortest day of any planet at just 9.9 hours! 🌟",
+                        great_red_spot: "Jupiter's Great Red Spot is a MASSIVE storm that has been raging for at least 350 years! It's so large that Earth could fit inside it (about 16,350 km wide). Wind speeds reach 432 km/h. It's an anticyclone (high-pressure system) that rotates counterclockwise. Interestingly, it's been shrinking - in the 1800s it was twice its current size! 🌀",
+                        moons: "Jupiter has 95 known moons! The 4 largest are the Galilean moons discovered in 1610: Io (most volcanically active body in solar system), Europa (has a subsurface ocean - candidate for alien life!), Ganymede (largest moon in solar system, bigger than Mercury), and Callisto (most heavily cratered object). 🌙",
+                        europa: "Europa is one of Jupiter's moons and the BEST candidate for finding alien life! It has a global subsurface ocean beneath its icy crust containing TWICE as much water as all of Earth's oceans combined! The ocean is kept liquid by tidal heating from Jupiter's gravity. NASA's Europa Clipper mission (launched 2024) will study it. It may have hydrothermal vents like Earth's oceans! 🌊",
+                        composition: "Jupiter is a gas giant made mostly of hydrogen (90%) and helium (10%) - similar to the Sun! It has no solid surface. As you go deeper, hydrogen becomes liquid metallic hydrogen. Jupiter may have a rocky core about the size of Earth. The colorful bands are clouds of ammonia and other compounds at different altitudes. 🌈",
+                        protection: "Jupiter acts as Earth's 'cosmic bodyguard'! Its enormous gravity (2.4x Earth's) deflects and captures asteroids and comets that might otherwise hit Earth. The Shoemaker-Levy 9 comet impact in 1994 showed Jupiter taking a hit that could have been devastating for Earth. Without Jupiter, Earth would experience far more extinction-level impacts! 🛡️",
+                        size: "Jupiter's diameter is 139,820 km - that's 11x wider than Earth! Its mass is 1.898 × 10²⁷ kg (318x Earth). Despite being the most massive planet, it has the lowest density of the terrestrial planets. Jupiter's volume could hold 1,300 Earths! Its surface gravity is 2.4x Earth's - a 100 kg person would weigh 240 kg! 📏"
+                    },
+                    saturn: {
+                        default: "🪐 **Saturn** - The Jewel of the Solar System! Famous for its spectacular ring system made of billions of ice and rock particles stretching 282,000 km but only 10-100 meters thick! Saturn has 146 known moons (most of any planet). Titan has lakes of liquid methane and a thick atmosphere. Enceladus shoots water geysers into space. Saturn is so light (density 0.687 g/cm³) it would FLOAT in water! It has a hexagonal storm at its north pole! 💫",
+                        rings: "Saturn's rings are MAGNIFICENT! They stretch up to 282,000 km from the planet but are only 10-100 meters thick - like a sheet of paper scaled to the size of a football field! They're made of billions of pieces of ice and rock, from tiny grains to house-sized boulders. The rings are divided into sections A through G. They may be only 100-400 million years old - younger than dinosaurs! 🪐",
+                        moons: "Saturn has 146 known moons - the MOST of any planet! The largest is Titan (bigger than Mercury) with lakes of liquid methane and a thick atmosphere. Enceladus shoots water geysers from a subsurface ocean. Other notable moons: Mimas (looks like the Death Star), Iapetus (two-toned color), and Dione. 🌙",
+                        titan: "Titan is Saturn's largest moon and the ONLY moon with a thick atmosphere! It has lakes and rivers of liquid methane and ethane. It's bigger than Mercury and has weather cycles similar to Earth's (but with methane instead of water). NASA's Dragonfly mission will send a drone to Titan in 2028. It's one of the best places to search for life! 🌊",
+                        float: "Saturn would actually FLOAT in water! Its density is only 0.687 g/cm³ - less than water (1.0 g/cm³). This is because Saturn is made mostly of hydrogen and helium gas. Of course, you'd need a bathtub big enough - Saturn is 116,460 km wide! It's the least dense planet in the solar system. 🛁",
+                        hexagon: "Saturn has a bizarre HEXAGONAL storm at its north pole! Each side is about 13,800 km long (longer than Earth's diameter). It was discovered by Voyager in 1981 and studied by Cassini. The hexagon is a persistent jet stream with winds of 320 km/h. Scientists have recreated similar shapes in fluid experiments on Earth! ⬡",
+                        size: "Saturn is the 2nd largest planet at 116,460 km diameter (9.5x Earth). Its mass is 5.68 × 10²⁶ kg (95x Earth). Despite its huge size, it's the least dense planet - only 0.687 g/cm³. A day on Saturn is just 10.7 hours - the 2nd shortest day after Jupiter! 📏"
+                    },
+                    uranus: {
+                        default: "🔵 **Uranus** - The Sideways Planet! It rotates on its side with an extreme axial tilt of 97.77° - likely from a massive Earth-sized collision billions of years ago. It's the COLDEST planet at -224°C! Uranus has 27 known moons, all named after Shakespeare characters. It has faint rings discovered in 1977. Its blue-green color comes from methane in the atmosphere. A year on Uranus is 84 Earth years, meaning each season lasts 21 years! ❄️",
+                        tilt: "Uranus is the ONLY planet that rotates on its side with an axial tilt of 97.77°! Scientists believe an Earth-sized object smashed into it billions of years ago, knocking it over. This means Uranus essentially rolls around the Sun on its side. Each pole gets 42 years of continuous sunlight followed by 42 years of darkness! 🔄",
+                        coldest: "Uranus holds the record for the COLDEST planet at -224°C! Even though Neptune is farther from the Sun, Uranus is colder. Scientists think Uranus's extreme tilt may have caused it to lose most of its internal heat during the ancient collision that knocked it sideways. Neptune generates internal heat but Uranus doesn't! 🥶",
+                        moons: "Uranus has 27 known moons, and they're ALL named after characters from Shakespeare and Alexander Pope! The 5 largest are Miranda (most bizarre surface), Ariel, Umbriel, Titania (largest), and Oberon. Miranda has cliffs 20 km high - the tallest in the solar system! 🌙",
+                        rings: "Uranus has 13 known rings! They were discovered in 1977 when Uranus passed in front of a star. The rings are very dark and narrow compared to Saturn's spectacular rings. They're made of large particles (up to 10 meters) and dust. The rings are perpendicular to Uranus's orbit because the planet is tilted on its side! 💍",
+                        size: "Uranus is the 3rd largest planet at 50,724 km diameter (4x Earth). Its mass is 8.68 × 10²⁵ kg (14.5x Earth). A year on Uranus is 84 Earth years, and a day is 17.2 hours. Uranus is an 'ice giant' - different from gas giants Jupiter and Saturn. It has a rocky core surrounded by water, ammonia, and methane ices. 📏"
+                    },
+                    neptune: {
+                        default: "🔵 **Neptune** - The Windiest Planet! It has the strongest winds in the solar system reaching 2,100 km/h - that's SUPERSONIC! Neptune was the first planet found through mathematical prediction rather than observation. It has 16 known moons including Triton which orbits BACKWARDS and may be a captured Kuiper Belt object. Neptune gives off 2.6x more heat than it receives from the Sun! Its deep blue color comes from methane in the atmosphere. A year on Neptune is 164.8 Earth years! 💨",
+                        winds: "Neptune has the STRONGEST winds in the solar system at up to 2,100 km/h (1,300 mph) - that's SUPERSONIC (faster than the speed of sound)! Despite being far from the Sun and receiving little energy, Neptune's winds are 3x stronger than Earth's strongest hurricanes. Scientists think the winds are driven by internal heat rather than solar energy. Neptune gives off 2.6x more heat than it receives! 💨",
+                        triton: "Triton is Neptune's largest moon and one of the strangest! It orbits BACKWARDS (retrograde orbit), suggesting it's a captured Kuiper Belt object. It has geysers of nitrogen gas shooting 8 km high. Triton is one of the coldest objects in the solar system at -235°C. It will eventually be torn apart by Neptune's gravity, possibly forming a ring! In billions of years, it may crash into Neptune! 🌑",
+                        discovery: "Neptune was the first planet discovered through MATHEMATICS rather than observation! Astronomers noticed Uranus wasn't where it should be - something was pulling on it. French mathematician Urbain Le Verrier calculated where the unknown planet should be, and German astronomer Johann Galle found it in 1846 - within 1° of the predicted position! 🔭",
+                        size: "Neptune is the 4th largest planet at 49,244 km diameter (3.8x Earth). Its mass is 1.02 × 10²⁶ kg (17x Earth). A year on Neptune is 164.8 Earth years - it has completed only ONE orbit since its discovery in 1846! A day on Neptune is just 16.1 hours. Neptune is slightly smaller but more massive than Uranus. 📏",
+                        color: "Neptune's vivid deep blue color comes from methane in its atmosphere which absorbs red light and reflects blue. But Neptune is MORE blue than Uranus (which is blue-green), suggesting there's an additional unknown component giving Neptune its richer blue color. Scientists think it might be related to Neptune's more active atmosphere! 💙"
+                    },
+                    sun: {
+                        default: "☀️ **The Sun** - The heart of our solar system! It contains 99.86% of ALL the mass in the solar system - about 1.3 million Earths could fit inside it! The core temperature is 15 MILLION °C where nuclear fusion converts 600 million tons of hydrogen into helium every second. The surface is 5,500°C. Solar wind affects the entire solar system. Light from the Sun takes 8 minutes to reach Earth. The Sun is 4.6 billion years old and has about 5 billion years left! 🔥",
+                        size: "The Sun is ENORMOUS! Its diameter is 1.39 million km - 109x wider than Earth! About 1.3 MILLION Earths could fit inside it. The Sun contains 99.86% of ALL the mass in the entire solar system. Jupiter makes up most of the remaining 1.4%! The Sun's mass is 1.989 × 10³⁰ kg - that's 333,000x Earth's mass! ☀️",
+                        temperature: "The Sun's core reaches 15 MILLION °C - hot enough for nuclear fusion! The surface (photosphere) is 'only' 5,500°C. The corona (outer atmosphere) is mysteriously hotter at 1-3 MILLION °C - scientists still don't fully understand why! Sunspots are 'cooler' regions at about 3,500°C. The Sun produces enough energy in one second to power human civilization for 500,000 years! 🔥",
+                        fusion: "The Sun powers itself through NUCLEAR FUSION! In its core (15 million °C), hydrogen atoms fuse to form helium, releasing enormous energy. Every second, 600 million tons of hydrogen are converted into helium. The energy produced in one second could power human civilization for 500,000 years! This process has been going on for 4.6 billion years and will continue for 5 billion more! ⚡",
+                        age: "The Sun is approximately 4.6 BILLION years old - about the same age as the solar system. It's currently in its 'main sequence' phase, fusing hydrogen into helium. It has enough fuel for about 5 billion more years. After that, it will expand into a red giant (possibly engulfing Earth!), then shed its outer layers and become a white dwarf. ☀️"
+                    },
+                    pluto: {
+                        default: "Pluto was reclassified as a DWARF PLANET in 2006 by the International Astronomical Union! It's only 2,377 km across (smaller than Earth's Moon!). NASA's New Horizons flyby in 2015 revealed Pluto has mountains of water ice, a thin atmosphere, a heart-shaped nitrogen ice plain called Tombaugh Regio, and possibly a subsurface ocean! It has 5 moons including the large Charon. Pluto takes 248 Earth years to orbit the Sun! 💔",
+                        moons: "Pluto has 5 moons: Charon (so large that Pluto-Charon is considered a binary system), Styx, Nix, Kerberos, and Hydra. Charon is half the size of Pluto itself! They're tidally locked - always showing the same face to each other. The Pluto-Charon system is unique in our solar system! 🌑"
+                    },
+                    // General questions
+                    "how many planets": "There are 8 planets in our solar system: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune. Pluto was reclassified as a dwarf planet in 2006. There are also 5 recognized dwarf planets: Pluto, Ceres, Eris, Haumea, and Makemake! Plus millions of asteroids and comets! 🌟",
+                    "how old": "Our solar system is approximately 4.6 BILLION years old! It formed from a giant molecular cloud of gas and dust. The Sun formed first, then the planets formed from the remaining material in a disk around the young Sun. Earth formed about 4.54 billion years ago. Life appeared about 3.8 billion years ago! ⏰",
+                    "largest": "Jupiter is the largest planet! Its diameter is 139,820 km - you could fit 1,300 Earths inside it. Jupiter's mass is 2.5x greater than ALL other planets combined! The Great Red Spot alone is bigger than Earth! 🌟",
+                    "smallest": "Mercury is the smallest planet at just 4,879 km across - only slightly larger than Earth's Moon (3,474 km)! Despite its small size, Mercury is surprisingly dense with a massive iron core. 🌑",
+                    "hottest": "Venus is the hottest planet at 462°C (864°F)! Even though Mercury is closer to the Sun, Venus has an incredibly thick CO₂ atmosphere creating an extreme greenhouse effect. It's hot enough to melt lead! 🔥",
+                    "coldest": "Uranus is the coldest planet at -224°C! Even though Neptune is farther from the Sun, Uranus is colder. Scientists think Uranus lost its internal heat during an ancient collision that knocked it on its side. 🥶",
+                    "most moons": "Saturn has the most moons with 146 confirmed! Jupiter is second with 95 moons. These numbers keep growing as astronomers discover smaller moons with better telescopes. Most are small, irregularly shaped captured asteroids! 🌙",
+                    "fastest": "Mercury is the fastest planet, orbiting the Sun in just 88 Earth days at an average speed of 47.4 km/s! Jupiter has the fastest rotation - one day is only 9.9 hours despite being the largest planet! ⚡",
+                    "strongest winds": "Neptune has the strongest winds at up to 2,100 km/h - that's SUPERSONIC! Despite receiving little energy from the Sun, Neptune's internal heat drives these incredible wind speeds. 💨",
+                    "tallest volcano": "Olympus Mons on Mars is the tallest volcano in the solar system at 21.9 km high - that's 2.5x the height of Mount Everest! It's 600 km wide, about the size of Arizona. 🌋",
+                    "deepest canyon": "Valles Marineris on Mars is the largest canyon in the solar system! It stretches 4,000 km long (the width of the USA), is 200 km wide, and reaches 7 km deep. Compare that to the Grand Canyon which is only 446 km long and 1.8 km deep! 🏜️",
+                    "can we live": "Living on other planets would be extremely challenging! Mars is the most feasible option but requires pressurized habitats, spacesuits, and life support. Venus's surface is impossible (462°C, crushing pressure) but floating cities in its upper atmosphere might work. Europa and Enceladus have subsurface oceans but are incredibly cold. For now, Earth is the only habitable planet! 🏠",
+                    "terraform": "Terraforming means making a planet Earth-like. Mars is the most discussed candidate! Ideas include: releasing CO₂ from polar caps to thicken the atmosphere, introducing greenhouse gases to warm it, and eventually adding oxygen-producing organisms. But it would take thousands of years and technology we don't have yet. Venus terraforming would require removing most of its atmosphere - even harder! 🌍",
+                    "asteroid belt": "The asteroid belt is a region between Mars and Jupiter containing millions of rocky objects. Despite what movies show, asteroids are spread far apart - you could fly through it without seeing any! The total mass of the asteroid belt is only 4% of Earth's Moon. The largest object is Ceres (940 km across), now classified as a dwarf planet! ☄️",
+                    "kuiper belt": "The Kuiper Belt is a region beyond Neptune (30-55 AU from the Sun) containing icy bodies and dwarf planets. Pluto lives here! It's similar to the asteroid belt but 20x wider and 20-200x more massive. It's the source of short-period comets. New Horizons flew through it in 2015 and discovered Arrokoth in 2019! 🧊",
+                    "voyager": "Voyager 1 and 2 were launched in 1977 and are the farthest human-made objects! Voyager 1 entered interstellar space in 2012 and is now over 24 billion km from Earth. Voyager 2 entered interstellar space in 2018. Both still send data back to Earth! Their nuclear batteries should last until about 2025. They carry Golden Records with sounds and images of Earth for any aliens who might find them! 🚀",
+                    "black hole": "There are NO black holes in our solar system! The nearest known black hole is Gaia BH1, about 1,560 light-years away. A black hole is a region where gravity is so strong that nothing, not even light, can escape. Our Sun is far too small to ever become a black hole - it would need to be at least 20x more massive! 🕳️",
+                    "light speed": "Light travels at 299,792 km per second! From the Sun, light takes 8 minutes 20 seconds to reach Earth. To reach Pluto, light takes about 5.5 hours. The nearest star (Proxima Centauri) is 4.24 light-years away - light takes over 4 years to get there! With current technology, it would take 73,000 years to reach the nearest star! ⚡",
+                    "solar system": "Our solar system consists of the Sun, 8 planets, 5+ dwarf planets, 200+ moons, millions of asteroids, and billions of comets. It extends to the Oort Cloud about 100,000 AU from the Sun (1.58 light-years). The solar system formed 4.6 billion years ago from a giant molecular cloud. It orbits the center of the Milky Way galaxy once every 230 million years! 🌌"
+                };
+
+                // Find matching planet
+                let planetKey = null;
+                for (const key of Object.keys(knowledge)) {
+                    if (q.includes(key)) {
+                        planetKey = key;
+                        break;
+                    }
+                }
+
+                if (planetKey) {
+                    const planetData = knowledge[planetKey];
+                    if (typeof planetData === 'object') {
+                        // Check for specific sub-topics
+                        for (const [subKey, answer] of Object.entries(planetData)) {
+                            if (subKey !== 'default' && q.includes(subKey)) {
+                                return answer;
+                            }
+                        }
+                        return planetData.default;
+                    }
+                    return planetData;
+                }
+
+                // General knowledge fallback
+                for (const [key, answer] of Object.entries(knowledge)) {
+                    if (typeof answer === 'string' && q.includes(key)) {
+                        return answer;
+                    }
+                }
+
+                // Default intelligent response
+                return `That's a great question about "${question}"! 🌟 
+
+The solar system is full of fascinating wonders! We have 8 planets, 200+ moons, millions of asteroids, and countless comets - all orbiting our Sun which contains 99.86% of the system's mass.
+
+Some amazing facts:
+• Jupiter's Great Red Spot is a storm bigger than Earth (350+ years old!)
+• Saturn would float in water (it's less dense than water!)
+• Neptune's winds reach 2,100 km/h - faster than sound!
+• Venus is hotter than Mercury despite being farther from the Sun
+• Olympus Mons on Mars is 2.5x taller than Everest
+
+Try asking about any specific planet, moon, or space topic and I'll give you detailed facts! 🚀`;
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const delta = this.clock.getDelta();
+                const elapsed = this.clock.getElapsedTime();
+                
+                if (this.sun) {
+                    this.sun.rotation.y += 0.001;
+                    const pulse = 1 + Math.sin(elapsed * 2) * 0.02;
+                    this.sun.scale.set(pulse, pulse, pulse);
+                }
+                
+                if (!this.isPaused) {
+                    this.planets.forEach(p => {
+                        const d = p.userData;
+                        d.angle += d.speed * this.timeSpeed * delta * 10;
+                        p.position.x = Math.cos(d.angle) * d.dist;
+                        p.position.z = Math.sin(d.angle) * d.dist;
+                        p.rotation.y += 0.005 * this.timeSpeed;
+                    });
+                    
+                    this.moons.forEach(m => {
+                        const d = m.userData;
+                        d.angle += d.speed * this.timeSpeed * delta * 10;
+                        const pp = d.parent.position;
+                        m.position.x = pp.x + Math.cos(d.angle) * d.dist;
+                        m.position.z = pp.z + Math.sin(d.angle) * d.dist;
+                    });
+                }
+                
+                if (this.isAnimating && this.targetCamPos) {
+                    this.camera.position.lerp(this.targetCamPos.pos, 0.05);
+                    this.controls.target.lerp(this.targetCamPos.look, 0.05);
+                    if (this.camera.position.distanceTo(this.targetCamPos.pos) < 1) this.isAnimating = false;
+                }
+                
+                if (this.starfield) this.starfield.rotation.y += 0.00005;
+                this.controls.update();
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { window.app = new SolarSystemApp(); });
+    </script>
+</body>
+</html>

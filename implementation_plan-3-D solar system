@@ -1,0 +1,64 @@
+# Goal Description
+
+Create a robust Ruby on Rails API application for a 3-D Solar System Explorer. The application will serve data via RESTful endpoints, use PostgreSQL as its primary database, apply Redis caching for performance optimization, and handle Cross-Origin Resource Sharing (CORS) to allow requests from a local frontend application running on port 3000.
+
+## User Review Required
+
+> [!IMPORTANT]
+> - By default, I will generate the Rails app directly in the current workspace directory `c:\3-D solar system explorer`.
+> - I will add a `planet_id` reference to the `Moon` model, establishing a `belongs_to` relationship to `Planet`. Let me know if you would prefer these models to remain entirely independent.
+
+## Proposed Changes
+
+### 1. Application Initialization
+
+Run `rails new . --api --database=postgresql --force` to scaffold the Rails API application in the workspace root. 
+
+#### [MODIFY] [Gemfile](file:///C:/3-D%20solar%20system%20explorer/Gemfile)
+- Uncomment `gem "rack-cors"`
+- Add `gem "redis"`
+
+### 2. Configuration Updates
+
+#### [MODIFY] [config/initializers/cors.rb](file:///C:/3-D%20solar%20system%20explorer/config/initializers/cors.rb)
+- Enable CORS specifically for `localhost:3000`.
+
+#### [MODIFY] [config/environments/development.rb](file:///C:/3-D%20solar%20system%20explorer/config/environments/development.rb)
+#### [MODIFY] [config/environments/production.rb](file:///C:/3-D%20solar%20system%20explorer/config/environments/production.rb)
+- Set cache store to `:redis_cache_store`.
+
+### 3. Models and Database Schema
+
+Generate Model files and Migrations using `rails generate model`.
+
+#### [NEW] [app/models/planet.rb](file:///C:/3-D%20solar%20system%20explorer/app/models/planet.rb)
+- Fields: `name:string`, `mass:float`, `radius:float`, `orbital_period:float`, `distance_from_sun:float`, `texture_url:string`, `tilt_angle:float`.
+
+#### [NEW] [app/models/moon.rb](file:///C:/3-D%20solar%20system%20explorer/app/models/moon.rb)
+- Fields: `name:string`, `mass:float`, `radius:float`, `orbital_period:float`, `distance_from_sun:float`, `texture_url:string`, `tilt_angle:float`, `planet:references`.
+
+### 4. API Controllers and Routing
+
+#### [MODIFY] [config/routes.rb](file:///C:/3-D%20solar%20system%20explorer/config/routes.rb)
+- Set up namespaced routes for `/api/v1/planets` and `/api/v1/moons`.
+
+#### [NEW] [app/controllers/api/v1/planets_controller.rb](file:///C:/3-D%20solar%20system%20explorer/app/controllers/api/v1/planets_controller.rb)
+#### [NEW] [app/controllers/api/v1/moons_controller.rb](file:///C:/3-D%20solar%20system%20explorer/app/controllers/api/v1/moons_controller.rb)
+- Implement REST API endpoint actions (`index`, `show`, `create`, `update`, `destroy`).
+- Add Redis caching to the `index` and `show` endpoints using `Rails.cache.fetch` with a `expires_in: 1.hour` TTL.
+
+## Open Questions
+
+> [!WARNING]
+> - Do you have a specific database name or credentials for the PostgreSQL setup, or should I use the Rails defaults?
+> - Are there any other models or fields you anticipate needing right now?
+> - Is there an existing frontend application, or will `localhost:3000` sufficiently cover the CORS needs?
+
+## Verification Plan
+
+### Automated Tests
+- None planned unless requested.
+
+### Manual Verification
+- Run `rails db:create db:migrate` to ensure the schema successfully migrates.
+- Verify that `rails routes` correctly showcases the `v1` API endpoints.

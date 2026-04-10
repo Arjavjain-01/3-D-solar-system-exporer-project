@@ -1,0 +1,30 @@
+default: &default
+  store_options:
+    # Cap age of oldest cache entry to 1 hour
+    expires_in: 1 hour
+    max_entries: 1000
+
+development:
+  <<: *default
+  # Use Redis for development caching
+  store_options:
+    url: <%= ENV.fetch("REDIS_URL") { "redis://localhost:6379/0" } %>
+    expires_in: 1 hour
+    namespace: "solar_system_dev"
+
+test:
+  <<: *default
+  # Use memory store for test environment for speed
+  store_options:
+    max_entries: 100
+
+production:
+  <<: *default
+  # Use Redis for production caching
+  store_options:
+    url: <%= ENV.fetch("REDIS_URL") { "redis://localhost:6379/0" } %>
+    expires_in: 1 hour
+    namespace: "solar_system_prod"
+    pool:
+      size: 10
+      timeout: 10

@@ -1,0 +1,184 @@
+{
+  "planets": [
+    {
+      "name": "Mercury",
+      "mass": "3.3011e+23",
+      "radius": "2439.7",
+      "orbital_period": "87.97",
+      "distance_from_sun": "57900000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/mercury_color_1024.jpg",
+      "tilt_angle": "0.034"
+    },
+    {
+      "name": "Venus",
+      "mass": "4.8675e+24",
+      "radius": "6051.8",
+      "orbital_period": "224.7",
+      "distance_from_sun": "108200000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/venus_color_1024.jpg",
+      "tilt_angle": "177.4"
+    },
+    {
+      "name": "Earth",
+      "mass": "5.97237e+24",
+      "radius": "6371.0",
+      "orbital_period": "365.25",
+      "distance_from_sun": "149600000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/earth_color_1024.jpg",
+      "tilt_angle": "23.44"
+    },
+    {
+      "name": "Mars",
+      "mass": "6.4171e+23",
+      "radius": "3389.5",
+      "orbital_period": "687.0",
+      "distance_from_sun": "227900000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/mars_color_1024.jpg",
+      "tilt_angle": "25.19"
+    },
+    {
+      "name": "Jupiter",
+      "mass": "1.8982e+27",
+      "radius": "69911.0",
+      "orbital_period": "4332.59",
+      "distance_from_sun": "778500000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/jupiter_color_1024.jpg",
+      "tilt_angle": "3.13"
+    },
+    {
+      "name": "Saturn",
+      "mass": "5.6834e+26",
+      "radius": "58232.0",
+      "orbital_period": "10759.22",
+      "distance_from_sun": "1434000000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/saturn_color_1024.jpg",
+      "tilt_angle": "26.73"
+    },
+    {
+      "name": "Uranus",
+      "mass": "8.681e+25",
+      "radius": "25362.0",
+      "orbital_period": "30688.5",
+      "distance_from_sun": "2871000000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/uranus_color_1024.jpg",
+      "tilt_angle": "97.77"
+    },
+    {
+      "name": "Neptune",
+      "mass": "1.02413e+26",
+      "radius": "24622.0",
+      "orbital_period": "60182.0",
+      "distance_from_sun": "4495000000",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/neptune_color_1024.jpg",
+      "tilt_angle": "28.32"
+    }
+  ],
+  "moons": [
+    {
+      "name": "Moon",
+      "mass": "7.342e+22",
+      "radius": "1737.4",
+      "orbital_period": "27.32",
+      "distance_from_sun": "384400",
+      "texture_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/moon_color_1024.jpg",
+      "tilt_angle": "6.68",
+      "planet_name": "Earth"
+    },
+    {
+      "name": "Phobos",
+      "mass": "1.0659e+16",
+      "radius": "11.1",
+      "orbital_period": "0.319",
+      "distance_from_sun": "9376",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Mars"
+    },
+    {
+      "name": "Deimos",
+      "mass": "1476200000000000.0",
+      "radius": "6.2",
+      "orbital_period": "1.263",
+      "distance_from_sun": "23463",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Mars"
+    },
+    {
+      "name": "Io",
+      "mass": "8.9319e+22",
+      "radius": "1821.6",
+      "orbital_period": "1.769",
+      "distance_from_sun": "421700",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Jupiter"
+    },
+    {
+      "name": "Europa",
+      "mass": "4.7998e+22",
+      "radius": "1560.8",
+      "orbital_period": "3.551",
+      "distance_from_sun": "671034",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Jupiter"
+    },
+    {
+      "name": "Ganymede",
+      "mass": "1.4819e+23",
+      "radius": "2634.1",
+      "orbital_period": "7.155",
+      "distance_from_sun": "1070412",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Jupiter"
+    },
+    {
+      "name": "Callisto",
+      "mass": "1.0759e+23",
+      "radius": "2410.3",
+      "orbital_period": "16.689",
+      "distance_from_sun": "1882709",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Jupiter"
+    },
+    {
+      "name": "Titan",
+      "mass": "1.3452e+23",
+      "radius": "2574.7",
+      "orbital_period": "15.945",
+      "distance_from_sun": "1221870",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Saturn"
+    },
+    {
+      "name": "Enceladus",
+      "mass": "1.08e+20",
+      "radius": "252.1",
+      "orbital_period": "1.37",
+      "distance_from_sun": "237948",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Saturn"
+    },
+    {
+      "name": "Triton",
+      "mass": "2.14e+22",
+      "radius": "1353.4",
+      "orbital_period": "5.877",
+      "distance_from_sun": "354759",
+      "texture_url": "",
+      "tilt_angle": "0",
+      "planet_name": "Neptune"
+    }
+  ],
+  "metadata": {
+    "source": "NASA JPL Horizons API",
+    "fetched_at": "2026-04-09T20:03:46.849139",
+    "planet_count": 8,
+    "moon_count": 10
+  }
+}
